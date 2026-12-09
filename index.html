@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#002244">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -258,11 +258,13 @@ button.txr:hover{background:var(--blue)}
 @media(max-width:600px){.kt{grid-template-columns:repeat(2,minmax(0,1fr))}.kt .tile{flex-direction:column;align-items:flex-start;gap:8px}.kt .tile .go{display:none}.kt .tile .v{font-size:20px}}
 
 .sugbox{background:var(--blue);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4}.sugbox small{color:var(--mut)}
+.bico{width:44px;height:44px;border-radius:12px;display:block;margin-bottom:8px;background:#fff}
+#lock{position:fixed;inset:0;z-index:999;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}#lock .lk{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px;width:min(380px,100%);display:grid;gap:12px;text-align:center}#lock img{width:120px;height:120px;border-radius:28px;margin:0 auto;background:#fff}#lock h1{margin:0;font-size:24px}#lock form{display:grid;gap:10px;text-align:left}#lock .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:14px;cursor:pointer;min-height:auto;padding:4px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <div class="app">
   <nav class="side" aria-label="Secciones">
-    <div class="brand">Mis finanzas<small>Solo para ti</small></div>
+    <div class="brand"><img src="icons/icon-192.png" alt="" class="bico">Mis finanzas<small>Solo para ti</small></div>
     <a href="#inicio">Inicio</a><a href="#movimientos">Movimientos <span class="badge" data-pend hidden></span></a><a href="#cuentas">Cuentas y tarjetas</a><a href="#presupuestos">Presupuestos</a><a href="#metas">Metas de ahorro</a><a href="#prestamos">Préstamos</a><a href="#calendario">Calendario</a><a href="#analisis">Análisis</a><a href="#ajustes">Configuración</a>
     <button class="new" type="button" data-act="newTx">+ Registrar movimiento</button>
   </nav>

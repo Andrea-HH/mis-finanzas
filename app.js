@@ -372,33 +372,75 @@ function vAjustes(){const S=set(),cs=cats(),top=cs.filter(c=>!c.parent);
   const catLi=c=>`<tr><td>${c.parent?"&nbsp;&nbsp;&nbsp;› ":""}<span class="dot" style="background:${catColor(c.id)}"></span>${esc(c.name)}${c.fixed?` <span class="tag">fijo</span>`:""}${c.arch?` <span class="tag">archivada</span>`:""}</td><td class="a"><button class="sm" data-act="editCat" data-id="${esc(c.id)}">Editar</button></td></tr>`;
   const list=t=>top.filter(c=>c.type===t).map(c=>catLi(c)+cs.filter(x=>x.parent===c.id).map(catLi).join("")).join("");
   return head("Configuración","Nube, categorías, monedas, avisos, importación, exportación y respaldo.")+
-  `<div style="margin-bottom:16px">${Sync.card()}</div><div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="head" style="margin-bottom:6px"><h2>Categorías</h2><button class="sm pri" data-act="newCat">+ Nueva</button></div><p class="sub">Puedes crear subcategorías y marcar las de gasto fijo (renta, colegiaturas, servicios) para el análisis de fijos contra variables.</p>
+  `<div class="grid g2" style="margin-bottom:16px">${Sync.card()}<div class="card"><h2>Contraseña</h2><p class="sub">La app te la pide al abrir y después de 3 minutos sin usarla. También cifra tus datos en este dispositivo y en GitHub: si la olvidas, no se pueden recuperar.</p><form id="fcpw" style="display:grid;gap:10px"><label>Contraseña actual<input name="a" type="password" required autocomplete="current-password"></label><div class="r2"><label>Nueva<input name="p" type="password" required autocomplete="new-password"></label><label>Repítela<input name="p2" type="password" required autocomplete="new-password"></label></div><p class="err"></p><div class="per"><button class="pri" type="submit">Cambiar contraseña</button></div></form></div></div><div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="head" style="margin-bottom:6px"><h2>Categorías</h2><button class="sm pri" data-act="newCat">+ Nueva</button></div><p class="sub">Puedes crear subcategorías y marcar las de gasto fijo (renta, colegiaturas, servicios) para el análisis de fijos contra variables.</p>
    <h3 style="margin:8px 0">Gastos</h3><table><tbody>${list("g")}</tbody></table><h3 style="margin:16px 0 8px">Ingresos</h3><table><tbody>${list("i")}</tbody></table></div>
   <div class="grid" style="align-content:start"><div class="card"><h2>Tipos de cambio</h2><p class="sub">Pesos por cada unidad. Se usan como valor sugerido al registrar; cada movimiento guarda su propio tipo de cambio, así que cambiarlos aquí no altera el historial.</p>
    <div class="r2">${CURS.filter(c=>c!=="MXN").map(c=>`<label>1 ${c} en MXN<input data-rate="${c}" type="number" inputmode="decimal" step="0.0001" min="0" value="${S.rates[c]}"></label>`).join("")}</div></div>
   <div class="card"><h2>Avisos de presupuesto</h2><p class="sub">Porcentajes del límite en los que te aviso.</p><div class="r3">${S.th.map((v,i)=>`<label>Aviso ${i+1}<input data-th="${i}" type="number" min="1" max="300" value="${v}"></label>`).join("")}</div></div>
   <div class="card"><h2>Importar del banco</h2><p class="sub">Sube el CSV o Excel de tu banca en línea. Revisas antes de guardar, se validan fechas y montos y se omiten duplicados.</p><label class="pri" style="display:inline-grid;place-items:center;min-height:44px;border-radius:10px;padding:0 16px;cursor:pointer;color:var(--acci);background:var(--acc);font-weight:600;position:relative">Elegir archivo<input id="imf" type="file" accept=".csv,.txt,.xlsx,.xls" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label><div id="imp"></div></div>
   <div class="card"><h2>Exportar</h2><p class="sub">Todos tus movimientos o un reporte del periodo elegido en Inicio (${esc(range(per).label)}).</p><div class="per"><button data-act="xCsv">CSV</button><button data-act="xXls">Excel</button><button data-act="xPdf">Reporte PDF</button></div></div>
-  <div class="card"><h2>Respaldo</h2><p class="sub">Además de la nube, puedes descargar un archivo con todo y guardarlo donde quieras. Con él recuperas tus datos si algo pasa.</p><div class="per"><button class="pri" data-act="xBak">Descargar respaldo</button><label style="display:inline-grid;place-items:center;min-height:44px;border-radius:10px;padding:0 14px;cursor:pointer;border:1px solid var(--line);color:var(--ink);font-weight:600;position:relative">Restaurar respaldo<input id="rsf" type="file" accept=".json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div><div id="rsp"></div></div>
+  <div class="card"><h2>Respaldo</h2><p class="sub">Además de la nube, puedes descargar un archivo con todo. Ese archivo no va cifrado, así que guárdalo en un lugar seguro.</p><div class="per"><button class="pri" data-act="xBak">Descargar respaldo</button><label style="display:inline-grid;place-items:center;min-height:44px;border-radius:10px;padding:0 14px;cursor:pointer;border:1px solid var(--line);color:var(--ink);font-weight:600;position:relative">Restaurar respaldo<input id="rsf" type="file" accept=".json" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label></div><div id="rsp"></div></div>
   <div class="card"><h2>Tus datos</h2><p class="sub">${Sync.on()?"Se guardan en este dispositivo y se sincronizan solos con tu repositorio privado de GitHub. Sin internet sigues usando la app y se sube al reconectar.":"Se guardan solo en este dispositivo. Si borras los datos del navegador sin respaldo, se pierden."}</p>${realEmpty()?`<button class="sm" data-act="${demoOff?"demoOn":"nodemo"}">${demoOff?"Ver datos de ejemplo":"Ocultar datos de ejemplo"}</button>`:""}</div></div></div>`}
 
 // ================= almacenamiento =================
 const COLS={tx:"",acc:"/lists/accounts",bud:"/lists/budgets",goals:"/lists/goals",rec:"/lists/recurring",msi:"/lists/msi",loans:"/lists/loans",set:"/lists/settings"};
 const colRef=c=>db.collection("data/users/"+uid+COLS[c]);
-const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(R))}catch(e){}if(window.Sync&&loaded)Sync.soon()};
+const saveLocal=()=>{Vault.store(R);if(window.Sync&&loaded)Sync.soon()};
 let statusMsg="Conectando…";const say=t=>{statusMsg=t;const e=$("stl");if(e)e.textContent=t};
 const fail=()=>{say("No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.");toast("No se pudo guardar. Revisa tu conexión.")};
 async function put(col,obj){const o=JSON.parse(JSON.stringify(obj));delete o._id;if(mode==="db"){await colRef(col).doc(obj._id||obj.id).set(o)}else{const k=obj._id||obj.id;const i=R[col].findIndex(x=>(x._id||x.id)===k);const v={...o,_id:k,_u:Date.now()};if(R.gone)delete R.gone[col+":"+k];i>=0?R[col][i]=v:R[col].push(v);saveLocal();bump();render()}}
 async function del(col,id){if(mode==="db")await colRef(col).doc(id).delete();else{R[col]=R[col].filter(x=>(x._id||x.id)!==id);(R.gone=R.gone||{})[col+":"+id]=Date.now();saveLocal();bump();render()}}
 async function putSet(patch){const s={...(R.set||{}),...patch,_u:Date.now()};R.set=s;bump();if(mode==="db")await colRef("set").doc("cfg").set(JSON.parse(JSON.stringify(s)));else saveLocal();render()}
 async function putBud(cid,cents){for(const b of R.bud){if(b._id!==cid&&legacyCat(b.cat,"g")===cid)await del("bud",b._id)}if(cents)await put("bud",{_id:cid,id:cid,cat:cid,amountC:cents});else if(R.bud.some(b=>b._id===cid))await del("bud",cid);else{bump();render()}}
-function useLocal(msg){mode="local";try{const o=JSON.parse(localStorage.getItem(LK)||"null");if(o){R={...R,...o}}else{const v1=JSON.parse(localStorage.getItem("misfinanzas.v1")||"null");if(v1){R.tx=v1.txs||[];R.bud=Object.entries(v1.budgets||{}).map(([cat,amount])=>({_id:slug(cat),cat,amount}));R.set=v1.settings||null}}}catch(e){}
+function useLocal(msg,o){mode="local";if(o)R={...R,...o};
   loaded=true;say(msg);bump();render();autoRec()}
+// ================= contraseña y cifrado =================
+const Vault=(()=>{
+  const EK="misfinanzas.enc",IT=250000,te=new TextEncoder(),td=new TextDecoder();
+  let pw=null,prev=null,key=null,salt=null,q=Promise.resolve();const cache={};
+  const b64=u=>{let b="";for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(b)};
+  const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  async function derive(p,s){const k=await crypto.subtle.importKey("raw",te.encode(p),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:s,iterations:IT,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+  async function keyFor(p,sb){const c=p+"|"+sb;return cache[c]||(cache[c]=await derive(p,ub(sb)))}
+  async function seal(k,s,str){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,te.encode(str)));return{alg:"AES-GCM-256/PBKDF2-SHA256",it:IT,salt:b64(s),iv:b64(iv),ct:b64(ct)}}
+  async function unseal(k,box){return JSON.parse(td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(box.iv)},k,ub(box.ct))))}
+  const has=()=>!!localStorage.getItem(EK);
+  const ready=()=>!!key;
+  async function unlock(p){const box=JSON.parse(localStorage.getItem(EK));const k=await keyFor(p,box.salt);const o=await unseal(k,box);pw=p;key=k;salt=ub(box.salt);return o}
+  async function setPw(p,obj){if(pw&&pw!==p)prev=pw;salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(p,salt);cache[p+"|"+b64(salt)]=key;pw=p;await store(obj)}
+  function store(obj){if(!key)return q;const str=JSON.stringify(obj),k=key,s=salt;q=q.then(async()=>{localStorage.setItem(EK,JSON.stringify(await seal(k,s,str)))}).catch(()=>{});return q}
+  // la nube se cifra con la llave de este dispositivo; para abrirla se prueba la contraseña actual y la anterior
+  const sealCloud=obj=>seal(key,salt,JSON.stringify(obj));
+  async function openCloud(box,p){for(const x of p?[p]:[pw,prev]){if(!x)continue;try{return await unseal(await keyFor(x,box.salt),box)}catch(e){}}throw{code:"pw"}}
+  const check=p=>p===pw;
+  function wipe(){for(const k of [EK,LK,"misfinanzas.v1","mf.gh","mf.nodemo"])localStorage.removeItem(k)}
+  return{has,ready,unlock,setPw,store,sealCloud,openCloud,check,wipe};
+})();
+const Lock=(()=>{
+  let hiddenAt=0;
+  document.addEventListener("visibilitychange",()=>{if(!Vault.ready())return;if(document.visibilityState==="hidden")hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>3*60e3)location.reload()});
+  const shell=inner=>{let el=$("lock");if(!el){el=document.createElement("div");el.id="lock";document.body.appendChild(el)}el.innerHTML=`<div class="lk"><img src="icons/icon-512.png" alt=""><h1>Mis finanzas</h1>${inner}</div>`;const i=el.querySelector("input");if(i)setTimeout(()=>i.focus(),50);return el};
+  const pwIn=(n,ph,ac)=>`<input name="${n}" type="password" required autocomplete="${ac}" placeholder="${ph}" style="min-height:48px">`;
+  function plain(){let o=null;try{o=JSON.parse(localStorage.getItem(LK)||"null");if(!o){const v1=JSON.parse(localStorage.getItem("misfinanzas.v1")||"null");if(v1)o={tx:v1.txs||[],bud:Object.entries(v1.budgets||{}).map(([cat,amount])=>({_id:slug(cat),cat,amount})),set:v1.settings||null}}}catch(e){}return o}
+  function open(){return new Promise(res=>{
+    const enter=()=>{const el=shell(`<p class="sub" style="margin:0">Escribe tu contraseña para entrar.</p><form id="lkf">${pwIn("p","Contraseña","current-password")}<p class="err"></p><button class="pri" type="submit">Entrar</button></form><button class="lnk" type="button" id="lkfor">Olvidé mi contraseña</button>`);
+      el.querySelector("#lkf").onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector("button");b.disabled=true;b.textContent="Abriendo…";try{const o=await Vault.unlock(f.elements.p.value);el.remove();res(o)}catch(x){b.disabled=false;b.textContent="Entrar";f.querySelector(".err").textContent="Contraseña incorrecta.";f.elements.p.select()}};
+      el.querySelector("#lkfor").onclick=forgot};
+    const forgot=()=>{const el=shell(`<p style="margin:0;text-align:left">Tus datos están cifrados con tu contraseña y <b>no hay forma de recuperarlos sin ella</b>, ni aquí ni en GitHub. Si de verdad la perdiste, puedes borrar este dispositivo y empezar de cero.</p><form id="lkw"><label>Escribe BORRAR para confirmar<input name="w" autocomplete="off" autocapitalize="characters"></label><p class="err"></p><button type="submit" style="color:var(--bad)">Borrar este dispositivo</button></form><button class="lnk" type="button" id="lkback">Mejor intento otra vez</button>`);
+      el.querySelector("#lkback").onclick=enter;el.querySelector("#lkw").onsubmit=e=>{e.preventDefault();if(e.target.elements.w.value.trim().toUpperCase()!=="BORRAR")return e.target.querySelector(".err").textContent="Escribe BORRAR.";Vault.wipe();location.reload()}};
+    const create=()=>{const el=shell(`<p class="sub" style="margin:0">Crea una contraseña para entrar a tu app. También cifra tus datos antes de subirlos a GitHub.</p><form id="lkc">${pwIn("p","Contraseña nueva (mínimo 6)","new-password")}${pwIn("p2","Repítela","new-password")}<p class="sub" style="margin:0;color:var(--bad)">Si la olvidas, nadie puede recuperar tus datos. Anótala en un lugar seguro. Usa la misma en tu teléfono y tu computadora.</p><p class="err"></p><button class="pri" type="submit">Crear contraseña</button></form>`);
+      el.querySelector("#lkc").onsubmit=async e=>{e.preventDefault();const f=e.target,p=f.elements.p.value,er=f.querySelector(".err");if(p.length<6)return er.textContent="Usa al menos 6 caracteres.";if(p!==f.elements.p2.value)return er.textContent="No coinciden.";
+        const o=plain()||{};await Vault.setPw(p,{...o});localStorage.removeItem(LK);localStorage.removeItem("misfinanzas.v1");el.remove();res(o)}};
+    Vault.has()?enter():create()})}
+  return{open};
+})();
+async function changePw(f){const a=val(f,"a"),p=val(f,"p"),p2=val(f,"p2");if(!Vault.check(a))return ferr(f,"Tu contraseña actual no es esa.");if(p.length<6)return ferr(f,"Usa al menos 6 caracteres.");if(p!==p2)return ferr(f,"Las nuevas no coinciden.");
+  await Vault.setPw(p,R);f.reset();ferr(f,"");toast(Sync.on()?"Contraseña cambiada. En tus otros dispositivos te la pedirá en Configuración.":"Contraseña cambiada.");Sync.now()}
 // ================= nube: repositorio privado de GitHub =================
 const Sync=(()=>{
   const K="mf.gh",FILE="datos.json",CK=["tx","acc","bud","goals","rec","msi","loans"];
   let cfg=null;try{cfg=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
-  let sha=null,timer=null,busy=false,again=false,st="",msg="",lastOk=0;
+  let sha=null,timer=null,busy=false,again=false,st="",msg="",lastOk=0,pwBad=false;
   const on=()=>!!(cfg&&cfg.token&&cfg.owner&&cfg.repo);
   const H=()=>({Authorization:"Bearer "+cfg.token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
   const api=(path,opt={})=>fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${path}`,{...opt,cache:"no-store",headers:{...H(),...(opt.headers||{})}});
@@ -407,7 +449,7 @@ const Sync=(()=>{
   const key=x=>String(x._id||x.id);
   async function pull(){const r=await api("/contents/"+FILE);if(r.status===404){sha=null;return null}if(!r.ok)throw r;const j=await r.json();sha=j.sha;let t;
     if(j.content&&j.encoding==="base64")t=b64d(j.content);else{const r2=await api("/contents/"+FILE,{headers:{Accept:"application/vnd.github.raw+json"}});if(!r2.ok)throw r2;t=await r2.text()}
-    const o=JSON.parse(t);return o&&o.data?o.data:o}
+    const o=JSON.parse(t);if(o&&o.box)return await Vault.openCloud(o.box);return o&&o.data?o.data:o}
   function merge(L,M){const gone={...(M.gone||{})};for(const[k,v]of Object.entries(L.gone||{}))if(!gone[k]||v>gone[k])gone[k]=v;
     const cut=Date.now()-200*864e5;for(const k in gone)if(gone[k]<cut)delete gone[k];
     const out={gone};for(const c of CK){const m=new Map();for(const x of[...(Array.isArray(M[c])?M[c]:[]),...(Array.isArray(L[c])?L[c]:[])]){if(!x||!(x._id||x.id))continue;const k=key(x),p=m.get(k);if(!p||(x._u||0)>=(p._u||0))m.set(k,x)}
@@ -416,17 +458,17 @@ const Sync=(()=>{
   const canon=d=>{d=d||{};const o={};for(const c of CK)o[c]=(Array.isArray(d[c])?d[c]:[]).slice().sort((x,y)=>key(x)<key(y)?-1:1);o.set=d.set||null;o.gone=Object.keys(d.gone||{}).sort().map(k=>[k,d.gone[k]]);return JSON.stringify(o)};
   const text=()=>st==="sync"?"Sincronizando…":st==="pend"?"Cambios por subir…":st==="off"?"Sin internet. Tus cambios se guardan aquí y se suben al reconectar.":st==="err"?msg:lastOk?"Todo sincronizado ("+new Date(lastOk).toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"})+").":"";
   function show(s,m){st=s;if(m!=null)msg=m;const e=document.getElementById("ghst");if(e){e.textContent=text();e.className="sub"+(s==="err"?" err":"")}const d=document.getElementById("ghdot");if(d)d.dataset.s=s}
-  async function now(manual){if(!on())return;clearTimeout(timer);timer=null;if(busy){again=true;return}if(!navigator.onLine){show("off");if(manual)toast("Sin internet. Se sube al reconectar.");return}
+  async function now(manual){if(!on()||!Vault.ready())return;clearTimeout(timer);timer=null;if(busy){again=true;return}if(!navigator.onLine){show("off");if(manual)toast("Sin internet. Se sube al reconectar.");return}
     busy=true;show("sync");
     try{for(let t=0;t<4;t++){const rem=await pull()||{};const out=merge(R,rem),co=canon(out);
-        if(co!==canon(R)){for(const c of CK)R[c]=out[c];R.set=out.set;R.gone=out.gone;try{localStorage.setItem(LK,JSON.stringify(R))}catch(e){}bump();render()}
+        if(co!==canon(R)){for(const c of CK)R[c]=out[c];R.set=out.set;R.gone=out.gone;Vault.store(R);bump();render()}
         if(co===canon(rem))break;
-        const body={message:"Sincronización "+new Date().toISOString().slice(0,16).replace("T"," "),content:b64e(JSON.stringify({app:"mis-finanzas",version:3,fecha:TODAY,actualizado:new Date().toISOString(),data:out}))};if(sha)body.sha=sha;
+        const body={message:"Sincronización "+new Date().toISOString().slice(0,16).replace("T"," "),content:b64e(JSON.stringify({app:"mis-finanzas",version:4,cifrado:true,actualizado:new Date().toISOString(),box:await Vault.sealCloud(out)}))};if(sha)body.sha=sha;
         const r=await api("/contents/"+FILE,{method:"PUT",body:JSON.stringify(body)});if(r.status===409||r.status===422){if(t===3)throw r;continue}if(!r.ok)throw r;sha=(await r.json()).content.sha;break}
-      lastOk=Date.now();show("ok");if(manual)toast("Sincronizado con tu GitHub.")}
-    catch(e){const s=e&&e.status;const m=s===401?"Tu token ya no sirve (venció o lo borraste). Toca «Cambiar token» y pega uno nuevo.":s===403||s===404?"No tengo permiso para escribir en ese repositorio. Revisa que el token tenga «Contents: Read and write» en él.":"No se pudo sincronizar ahora. Lo intento otra vez solo.";show("err",m);if(manual)toast(m)}
+      lastOk=Date.now();if(pwBad){pwBad=false;render()}show("ok");if(manual)toast("Sincronizado con tu GitHub.")}
+    catch(e){const s=e&&e.status;const m=e&&e.code==="pw"?"Tus datos en la nube tienen otra contraseña. Escríbela abajo para usarla también en este dispositivo.":s===401?"Tu token ya no sirve (venció o lo borraste). Toca «Cambiar token» y pega uno nuevo.":s===403||s===404?"No tengo permiso para escribir en ese repositorio. Revisa que el token tenga «Contents: Read and write» en él.":"No se pudo sincronizar ahora. Lo intento otra vez solo.";show("err",m);if(e&&e.code==="pw"&&!pwBad){pwBad=true;render()}if(manual)toast(m)}
     finally{busy=false;if(again){again=false;soon()}}}
-  function soon(){if(!on())return;clearTimeout(timer);show("pend");timer=setTimeout(()=>now(),2500)}
+  function soon(){if(!on()||!Vault.ready())return;clearTimeout(timer);show("pend");timer=setTimeout(()=>now(),2500)}
   function start(){if(!on())return;now();}
   addEventListener("online",()=>now());
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")now();else if(timer)now()});
@@ -441,14 +483,18 @@ const Sync=(()=>{
   function off(){if(!confirmOff())return;localStorage.removeItem(K);cfg=null;st="";say("Guardado solo en este dispositivo.");render();toast("Desconectado. Tus datos siguen en este dispositivo y en GitHub.")}
   let armed=0;const confirmOff=()=>{if(Date.now()-armed<4000)return true;armed=Date.now();toast("Toca otra vez para desconectar este dispositivo.");return false};
   const own=()=>{const h=location.hostname;return h.endsWith(".github.io")?h.split(".")[0]:""};
-  function card(){if(on()&&!Sync.edit)return`<div class="card"><h2>Nube (GitHub)</h2><p class="sub">Conectado a <b>${esc(cfg.owner)}/${esc(cfg.repo)}</b>, que es privado. Cada cambio se sube solo en unos segundos y tus otros dispositivos lo reciben al abrir la app. GitHub guarda cada versión, así que también es tu historial de respaldos.</p><p id="ghst" class="sub${st==="err"?" err":""}">${esc(text())}</p><div class="per"><button class="pri" data-act="ghNow">Sincronizar ahora</button><button data-act="ghEdit">Cambiar token</button><button data-act="ghOff">Desconectar</button></div></div>`;
+  function card(){if(on()&&!Sync.edit)return`<div class="card"><h2>Nube (GitHub)</h2><p class="sub">Conectado a <b>${esc(cfg.owner)}/${esc(cfg.repo)}</b>, que es privado. Cada cambio se sube solo en unos segundos y tus otros dispositivos lo reciben al abrir la app. GitHub guarda cada versión, así que también es tu historial de respaldos.</p><p id="ghst" class="sub${st==="err"?" err":""}">${esc(text())}</p>${pwBad?`<form id="fghpw" style="display:grid;gap:10px;margin-bottom:10px"><label>Contraseña de tu nube<input name="p" type="password" required autocomplete="current-password"></label><p class="err"></p><button class="pri" type="submit">Usar esta contraseña</button></form>`:""}<div class="per"><button class="pri" data-act="ghNow">Sincronizar ahora</button><button data-act="ghEdit">Cambiar token</button><button data-act="ghOff">Desconectar</button></div></div>`;
     return`<div class="card"><h2>Guardar en la nube (GitHub)</h2><p class="sub">Tus datos se guardan en un repositorio <b>privado</b> de tu GitHub y se sincronizan solos entre teléfono y computadora. Haz esto una vez en cada dispositivo.</p>
     <form id="fgh" style="display:grid;gap:10px"><div class="r2"><label>Usuario de GitHub<input name="o" required autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(cfg?cfg.owner:own())}"></label><label>Repositorio privado<input name="r" required autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(cfg?cfg.repo:"mis-finanzas-datos")}"></label></div>
     <label>Token de acceso<input name="t" type="password" ${cfg?"":"required"} autocomplete="off" placeholder="${cfg?"Pega el token nuevo":"github_pat_…"}"></label><p class="sub" style="margin:0">¿Aún no tienes token? <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créalo en GitHub</a>: dale acceso solo a este repositorio, con permiso «Contents: Read and write».</p><p class="err"></p><div class="per"><button class="pri" type="submit">Conectar</button>${Sync.edit?`<button type="button" data-act="ghCancel">Cancelar</button>`:""}</div></form></div>`}
-  return{on,start,soon,now,connect,off,card,edit:false};
+  async function adopt(f){const p=val(f,"p"),b=f.querySelector("button");b.disabled=true;b.textContent="Revisando…";
+    try{const r=await api("/contents/"+FILE);if(!r.ok)throw 0;const j=await r.json();let t=j.content&&j.encoding==="base64"?b64d(j.content):await (await api("/contents/"+FILE,{headers:{Accept:"application/vnd.github.raw+json"}})).text();const o=JSON.parse(t);
+      if(o.box)await Vault.openCloud(o.box,p);await Vault.setPw(p,R);pwBad=false;toast("Listo. Desde ahora entras con esa contraseña en este dispositivo.");render();await now(true)}
+    catch(e){b.disabled=false;b.textContent="Usar esta contraseña";ferr(f,e&&e.code==="pw"?"Esa no es la contraseña de tu nube.":"No pude revisar tu nube. Revisa tu internet.")}}
+  return{on,start,soon,now,connect,off,card,adopt,edit:false};
 })();
 window.Sync=Sync;
-const init=async()=>{useLocal(Sync.on()?"Guardado en este dispositivo y en tu GitHub privado.":"Guardado solo en este dispositivo. Conecta tu GitHub en Configuración para tenerlo en la nube.");if(!R.gone)R.gone={};Sync.start()};
+const init=async()=>{const o=await Lock.open();useLocal(Sync.on()?"Guardado en este dispositivo y en tu GitHub privado.":"Guardado solo en este dispositivo. Conecta tu GitHub en Configuración para tenerlo en la nube.",o);if(!R.gone)R.gone={};Sync.start()};
 const tried=new Set();
 async function autoRec(){if(demo())return;const ids=new Set(D().tx.map(t=>t.id));for(const r of D().rec){if(!r.auto||r.paused)continue;for(const d of occ(r,addDays(TODAY,-90),TODAY)){const id=recId(r,d);if(ids.has(id)||tried.has(id)||(r.skip||[]).includes(d))continue;tried.add(id);try{await put("tx",recTx(r,d))}catch(e){}}}}
 function recTx(r,d){const rate=r.currency==="MXN"?1:rateOf(r.currency);return{id:recId(r,d),v:3,type:r.type,desc:r.desc,amount:r.amount,currency:r.currency||"MXN",rate,base:Math.round(r.amount*rate),account:r.account,to:null,toAmount:null,cat:r.cat,date:d,notes:"",tags:[],rec:r.id,created:Date.now(),updated:Date.now()}}
@@ -624,7 +670,7 @@ async function xPdf(){toast("Preparando reporte…");try{await loadPDF()}catch(e
   const ev=events(TODAY,addDays(TODAY,30)).filter(e=>e.amt);if(ev.length)T("Próximos 30 días",["Fecha","Concepto","Tipo","Monto"],ev.map(e=>[e.d,e.title,e.kind,(e.sign>0?"+":"−")+fm(e.amt)]),[3]);
   await save(`reporte-finanzas-${TODAY}.pdf`,doc.output("arraybuffer"))}
 async function xBak(){if(realEmpty()&&!R.bud.length&&!R.set){toast("Aún no hay datos que respaldar.");return}const clean=a=>a.map(x=>{const o={...x};return o});await save(`respaldo-mis-finanzas-${TODAY}.json`,JSON.stringify({app:"mis-finanzas",version:3,fecha:TODAY,data:{tx:clean(R.tx),acc:clean(R.acc),bud:clean(R.bud),goals:clean(R.goals),rec:clean(R.rec),msi:clean(R.msi),loans:clean(R.loans||[]),set:R.set}},null,1))}
-async function restore(file){const box=$("rsp");let o;try{o=JSON.parse(await file.text());if(o.app!=="mis-finanzas")throw 0}catch(e){box.innerHTML=`<p class="err">Ese archivo no es un respaldo de Mis finanzas.</p>`;return}
+async function restore(file){const box=$("rsp");let o;try{o=JSON.parse(await file.text());if(o.app!=="mis-finanzas")throw 0;if(o.box){try{o={...o,version:3,fecha:(o.actualizado||"").slice(0,10),data:await Vault.openCloud(o.box)}}catch(x){box.innerHTML=`<p class="err">Ese respaldo tiene otra contraseña.</p>`;return}}}catch(e){box.innerHTML=`<p class="err">Ese archivo no es un respaldo de Mis finanzas.</p>`;return}
   const d=o.version>=3?o.data:{tx:o.txs||[],acc:[],bud:Object.entries(o.budgets||{}).map(([cat,amount])=>({_id:slug(cat),cat,amount})),goals:[],rec:[],msi:[],set:o.settings||null};
   const ok=k=>(Array.isArray(d[k])?d[k]:[]).filter(x=>x&&typeof(x._id||x.id)==="string"&&String(x._id||x.id).length<=60);
   const n=ok("tx").length;box.innerHTML=`<p>Respaldo del ${esc(o.fecha||"")}: ${n} movimientos, ${ok("acc").length} cuentas, ${ok("goals").length} metas. Se agregan a lo que tienes; lo que ya exista se actualiza.</p><button class="pri" id="rgo">Restaurar</button>`;
@@ -703,7 +749,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-act]
 $("undo").addEventListener("click",async()=>{if(lastDel){try{const o={...lastDel};await put("tx",o)}catch(e){fail()}lastDel=null}$("toast").classList.remove("on")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("on"))closeM()});
 document.addEventListener("submit",async e=>{const f=e.target;e.preventDefault();if(!loaded)return;
-  ({fgh:f=>Sync.connect(f),floan:loanSave,flpay:async f=>{const l=(D().loans||[]).find(x=>x.id===f.dataset.id);const a=toC(val(f,"a"));if(!l||!a)return ferr(f,"Escribe una cantidad.");const gl=groupLeft(l);if(a>gl)return ferr(f,"Es más de lo que falta.");closeM();const d=val(f,"d")||TODAY,acc=val(f,"acc");let rest=a;try{for(const x of groupOf(l)){const lf=loanLeft(x);if(!lf||!rest)continue;const take=Math.min(lf,rest);rest-=take;const pay={d,a:take};
+  ({fgh:f=>Sync.connect(f),fghpw:f=>Sync.adopt(f),fcpw:changePw,floan:loanSave,flpay:async f=>{const l=(D().loans||[]).find(x=>x.id===f.dataset.id);const a=toC(val(f,"a"));if(!l||!a)return ferr(f,"Escribe una cantidad.");const gl=groupLeft(l);if(a>gl)return ferr(f,"Es más de lo que falta.");closeM();const d=val(f,"d")||TODAY,acc=val(f,"acc");let rest=a;try{for(const x of groupOf(l)){const lf=loanLeft(x);if(!lf||!rest)continue;const take=Math.min(lf,rest);rest-=take;const pay={d,a:take};
     if(acc){const tid="lp_"+gid();pay.tx=tid;await put("tx",{id:tid,v:3,type:"l",lsign:x.dir==="out"?1:-1,loan:x.id,desc:(x.dir==="out"?"Abono de ":"Abono a ")+x.who,amount:take,currency:"MXN",rate:1,base:take,account:acc,to:null,toAmount:null,cat:null,date:d,notes:x.notes?String(x.notes).slice(0,80):"",tags:[],created:Date.now(),updated:Date.now()})}
     await put("loans",{...x,pays:[...(x.pays||[]),pay]})}toast(a===gl?"¡Todo liquidado!":"Abono registrado.")}catch(x){fail()}},ftx:txSave,facc:accSave,fmsi:msiSave,fgoal:goalSave,frec:recSave,fcat:catSave,fcon:async f=>{const g=D().goals.find(x=>x.id===f.dataset.id);const a=toC(val(f,"a"));if(!g||!a)return ferr(f,"Escribe una cantidad.");closeM();try{await put("goals",{...g,freq:val(f,"fq"),deadline:val(f,"dl")||g.deadline,contribs:[...(g.contribs||[]),{d:val(f,"d")||TODAY,a}]});toast("Aportación registrada.")}catch(x){fail()}}})[f.id]?.(f)});
 document.addEventListener("change",async e=>{const t=e.target;
