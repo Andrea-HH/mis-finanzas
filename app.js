@@ -117,7 +117,7 @@ function balance(acc,upto,hist){let b=hist&&upto&&acc.created&&upto<acc.created?
 const toMXN=(c,cur)=>Math.round(c*rateOf(cur));
 function position(upto,hist){let assets=0,liquid=0,debt=0,inv=0;for(const a of D().acc){if(a.arch&&!upto)continue;const b=toMXN(balance(a,upto,hist),a.currency);
   if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{assets+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b}}
-  let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}assets+=lent;debt+=owe;return{assets,liquid,debt,inv,lent,owe,net:assets-debt}}
+  let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}debt+=owe;return{assets,liquid,debt,inv,lent,owe,net:assets-debt}}
 const loanPaid=(l,upto)=>(l.pays||[]).filter(p=>!upto||p.d<=upto).reduce((s,p)=>s+(+p.a||0),0);
 const loanLeft=(l,upto)=>Math.max(0,(+l.amount||0)-loanPaid(l,upto));
 // periodos
@@ -318,7 +318,7 @@ function vPrestamos(){const L=D().loans||[];const groups={};L.forEach(l=>{(group
   `<div class="grid" style="margin-bottom:18px;grid-template-columns:repeat(2,minmax(0,1fr))">${tile("Te deben",`<span class="pos">${esc(f0(tOut))}</span>`,"Por cobrar")}${tile("Debes",`<span class="neg">${esc(f0(tIn))}</span>`,"Por pagar")}</div>
   <h2 style="margin:8px 0 12px">Te deben</h2>${out.length?`<div class="grid g2" style="margin-bottom:24px">${out.map(card).join("")}</div>`:`<div class="card" style="margin-bottom:24px">${emp("hand","Nadie te debe","Cuando le prestes a alguien, regístralo y lleva la cuenta de lo que te va pagando.")}</div>`}
   <h2 style="margin:8px 0 12px">Debes</h2>${inn.length?`<div class="grid g2">${inn.map(card).join("")}</div>`:`<div class="card">${emp("hand","No debes préstamos","Si alguien o un banco te presta, regístralo aquí y ve marcando tus abonos.")}</div>`}
-  <p class="sub" style="margin-top:16px">Los préstamos cuentan en tu patrimonio: lo que te deben suma y lo que debes resta.</p>`}
+  <p class="sub" style="margin-top:16px">Lo que te deben no cuenta como activo ni suma a tu patrimonio. Lo que tú debes sí cuenta en tus deudas.</p>`}
 const RL=()=>demo()?[]:(D().loans||[]);
 function loanForm(l={}){const dir=l.dir||"out";openM(mHead(l.id?"Editar préstamo":"Nuevo préstamo")+`<form id="floan" data-id="${esc(l.id||"")}"><div class="seg full" role="group" style="grid-template-columns:1fr 1fr"><button type="button" data-act="loanDir" data-d="out" aria-pressed="${dir==="out"}">Yo presté</button><button type="button" data-act="loanDir" data-d="in" aria-pressed="${dir!=="out"}">Me prestaron</button></div><input type="hidden" name="dir" value="${dir}">
   <label><span data-who>${dir==="out"?"¿A quién le prestaste?":"¿Quién te prestó?"}</span><input name="who" required maxlength="50" list="lwho" value="${esc(l.who||"")}" placeholder="Ej. Sofía, Banco, Mamá" autocomplete="off"><datalist id="lwho">${[...new Set((RL()).map(x=>x.who))].map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label><small class="sub" style="margin-top:-6px">Si escribes el mismo nombre que otro préstamo, se suman.</small>
