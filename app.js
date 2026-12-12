@@ -115,9 +115,9 @@ function balance(acc,upto,hist){let b=hist&&upto&&acc.created&&upto<acc.created?
   if(t.account===acc.id){const v=inAcc(t.amount,t.currency,t.rate,acc);b+=t.type==="i"||(t.type==="l"&&t.lsign>0)?v:-v}
   if(t.type==="t"&&t.to===acc.id){b+=t.toAmount!=null?t.toAmount:inAcc(t.amount,t.currency,t.rate,acc)}}return b}
 const toMXN=(c,cur)=>Math.round(c*rateOf(cur));
-function position(upto,hist){let assets=0,liquid=0,debt=0,inv=0;for(const a of D().acc){if(a.arch&&!upto)continue;const b=toMXN(balance(a,upto,hist),a.currency);
-  if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{assets+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b}}
-  let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}debt+=owe;return{assets,liquid,debt,inv,lent,owe,net:assets-debt}}
+function position(upto,hist){let assets=0,liquid=0,debt=0,inv=0,spend=0,saved=0;for(const a of D().acc){if(a.arch&&!upto)continue;const b=toMXN(balance(a,upto,hist),a.currency);
+  if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{assets+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b;if(SAVK.includes(a.kind))saved+=b;else spend+=b}}
+  let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}debt+=owe;return{assets,liquid,debt,inv,lent,owe,spend,saved,net:assets-debt}}
 const loanPaid=(l,upto)=>(l.pays||[]).filter(p=>!upto||p.d<=upto).reduce((s,p)=>s+(+p.a||0),0);
 const loanLeft=(l,upto)=>Math.max(0,(+l.amount||0)-loanPaid(l,upto));
 // periodos
@@ -127,13 +127,17 @@ function range(p){if(p.mode==="q"){const h=p.h||1;return{from:p.k+(h===1?"-01":"
   const n=+p.mode,ms=[...Array(n)].map((_,i)=>shiftM(p.k,i-n+1));return{from:ms[0]+"-01",to:monEnd(p.k),months:ms,label:`${mName(ms[0])} a ${mName(p.k)}`}}
 function prevRange(p){if(p.mode==="q")return range(p.h===2?{mode:"q",k:p.k,h:1}:{mode:"q",k:shiftM(p.k,-1),h:2});if(p.mode==="m")return range({mode:"m",k:shiftM(p.k,-1)});if(p.mode==="y")return range({mode:"y",k:shiftM(p.k,-12)});return range({mode:p.mode,k:shiftM(p.k,-(+p.mode))})}
 const inR=(t,r)=>t.date>=r.from&&t.date<=r.to;
-function flows(r){let i=0,g=0;for(const t of D().tx){if(!inR(t,r))continue;if(t.type==="i")i+=t.base;else if(t.type==="g")g+=t.base}return{i,g,net:i-g,rate:i?Math.round((i-g)/i*1000)/10:null}}
+const SAVK=["ahorro","inversion"];const isSavCat=c=>!!c&&topCat(c)==="aho";
+function flows(r){let i=0,g=0,s=0;const K={};for(const a of D().acc)K[a.id]=a.kind;const sv=id=>SAVK.includes(K[id]);
+  for(const t of D().tx){if(!inR(t,r))continue;if(t.type==="i")i+=t.base;else if(t.type==="g"){if(isSavCat(t.cat))s+=t.base;else g+=t.base}else if(t.type==="t"){const a=sv(t.account),b=sv(t.to);if(b&&!a)s+=t.base;else if(a&&!b)s-=t.base}}
+  for(const gl of D().goals||[])for(const c of gl.contribs||[])if(c.d>=r.from&&c.d<=r.to)s+=+c.a||0;
+  return{i,g,s,net:i-g-s,rate:i?Math.round(s/i*1000)/10:null}}
 const topCat=id=>{const m=catMap(),c=m[id];return c&&c.parent&&m[c.parent]?c.parent:id};
 const catLabel=id=>{const m=catMap(),c=m[id];if(!c)return id?"Sin categoría":"—";return c.parent&&m[c.parent]?`${m[c.parent].name} › ${c.name}`:c.name};
 const bub=(icon,color)=>`<span class="bub" style="--c:${color}">${ic(icon)}</span>`;
 const catBub=(id,type)=>type==="t"?bub("swap",css("--trfF")):bub(CATICON[id]||CATICON[topCat(id)]||"tag",catColor(id));
 const catColor=id=>{const top=cats().filter(c=>!c.parent);const i=top.findIndex(c=>c.id===topCat(id));return (dark()?PALD:PAL)[(i<0?11:i)%12]};
-function spendBy(r,roll){const o={};for(const t of D().tx){if(t.type!=="g"||!inR(t,r))continue;const k=roll?topCat(t.cat):t.cat;o[k]=(o[k]||0)+t.base}return o}
+function spendBy(r,roll){const o={};for(const t of D().tx){if(t.type!=="g"||!inR(t,r)||isSavCat(t.cat))continue;const k=roll?topCat(t.cat):t.cat;o[k]=(o[k]||0)+t.base}return o}
 function spentOn(catId,r){const m=catMap();let s=0;for(const t of D().tx){if(t.type!=="g"||!inR(t,r))continue;if(t.cat===catId||(m[t.cat]&&m[t.cat].parent===catId))s+=t.base}return s}
 const isFixed=t=>{if(t.rec||t.msi)return true;const m=catMap(),c=m[t.cat];return !!(c&&(c.fixed||(c.parent&&m[c.parent]&&m[c.parent].fixed)))};
 // recurrentes
@@ -217,14 +221,14 @@ const alertsHTML=()=>{const a=alerts();return a.length?`<div class="alerts">${a.
 const emp=(icon,title,text,btn)=>`<div class="emp"><span class="bub" style="--c:${css("--trfF")}">${ic(icon)}</span><b>${title}</b><span>${text}</span>${btn||""}</div>`;
 const greet=()=>{const h=new Date().getHours();return h<12?"Buenos días":h<19?"Buenas tardes":"Buenas noches"};
 
-function vInicio(){const r=range(per),pr=prevRange(per),f=flows(r),fp=flows(pr),pos=position(),com=commitments(30),av=pos.liquid-com;
+function vInicio(){const r=range(per),pr=prevRange(per),f=flows(r),fp=flows(pr),pos=position(),com=commitments(30),av=pos.spend-com;
   const ev7=events(TODAY,addDays(TODAY,7)).filter(e=>e.amt&&e.sign<0&&!e.msi);const chg=(a,b)=>b?`${a>=b?"▲":"▼"} ${Math.abs(Math.round((a/b-1)*100))}%`:"";
   const sp=spendBy(r,true),tot=Object.values(sp).reduce((a,b)=>a+b,0),parts=Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(([id,v])=>({n:catLabel(id),v,c:catColor(id)}));
   const B=D().bud,mr=range({mode:"m",k:per.mode==="m"||per.mode==="q"?per.k:THISM});const brows=Object.entries(B).filter(([id,b])=>b&&!catMap()[id]?.parent).map(([id,b])=>({id,b,s:spentOn(id,mr)})).sort((a,b)=>b.s/b.b-a.s/a.b).slice(0,5);
   const tl=(href,icon,color,l,v,s)=>`<a class="card tile" href="${href}">${bub(icon,color)}<div><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:""}</div><span class="go">›</span></a>`;
   return demoBanner()+head(greet(),"Así van tus finanzas · "+esc(r.label),perBar())+
-  `<div class="grid g3 kt" style="margin-bottom:18px">${tl("#movimientos","trend",css("--incF"),"Ingresos",`<span class="pos">${esc(f0(f.i))}</span>`,chg(f.i,fp.i)?chg(f.i,fp.i)+" vs anterior":"")}${tl("#movimientos","bag",css("--expF"),"Gastos",`<span class="neg">${esc(f0(f.g))}</span>`,chg(f.g,fp.g)?chg(f.g,fp.g)+" vs anterior":"")}${tl("#analisis","piggy",css("--trfF"),"Ahorro",f.rate==null?"—":Math.round(f.rate)+"%",f.rate==null?"Sin ingresos":f.net>=0?"Guardaste "+esc(f0(f.net)):"Gastaste de más")}
-   ${tl("#cuentas","wallet",css("--incF"),"Dinero disponible",`<span class="${av<0?"bad":""}">${esc(f0(av))}</span>`,"Ya descontando pagos de 30 días")}${tl("#cuentas","card",css("--expF"),"Deudas",esc(f0(pos.debt)),pos.owe?"Tarjetas y préstamos":"Tarjetas de crédito")}${tl("#calendario","cal",css("--trfF"),"Pagos próximos 7 días",esc(f0(ev7.reduce((s,e)=>s+e.amt,0))),ev7.length?`${ev7.length} pago${ev7.length>1?"s":""}`:"Nada pendiente")}</div>`+
+  `<div class="grid g3 kt" style="margin-bottom:18px">${tl("#movimientos","trend",css("--incF"),"Ingresos",`<span class="pos">${esc(f0(f.i))}</span>`,chg(f.i,fp.i)?chg(f.i,fp.i)+" vs anterior":"")}${tl("#movimientos","bag",css("--expF"),"Gastos",`<span class="neg">${esc(f0(f.g))}</span>`,chg(f.g,fp.g)?chg(f.g,fp.g)+" vs anterior":"")}${tl("#metas","piggy",css("--trfF"),"Ahorro",`<span class="${f.s<0?"neg":""}">${esc(f0(f.s))}</span>`,f.s?(f.rate!=null&&f.s>0?Math.round(f.rate)+"% de tus ingresos":f.s<0?"Sacaste de tus ahorros":"Lo que apartaste"):"Aún no apartas nada")}
+   ${tl("#cuentas","wallet",css("--incF"),"Dinero disponible",`<span class="${av<0?"bad":""}">${esc(f0(av))}</span>`,(f.i||f.g)?(f.net>=0?"Te sobró "+esc(f0(f.net))+" en el periodo":"Gastaste "+esc(f0(-f.net))+" de más"):"Débito y efectivo, menos pagos de 30 días")}${tl("#cuentas","card",css("--expF"),"Deudas",esc(f0(pos.debt)),pos.owe?"Tarjetas y préstamos":"Tarjetas de crédito")}${tl("#calendario","cal",css("--trfF"),"Pagos próximos 7 días",esc(f0(ev7.reduce((s,e)=>s+e.amt,0))),ev7.length?`${ev7.length} pago${ev7.length>1?"s":""}`:"Nada pendiente")}</div>`+
   alertsHTML()+
   `<div class="grid g2" style="margin-bottom:16px"><div class="card"><h2>¿En qué se va el dinero?</h2><p class="sub">Gastos del periodo</p>${tot?donutHTML(parts.slice(0,7),tot,"Gastos"):emp("pie","Sin gastos todavía","Cuando registres gastos verás aquí en qué se va tu dinero.")}</div>
   <div class="card"><h2>Ingresos y gastos</h2><p class="sub">Mes a mes</p><div class="leg"><span><i style="background:${css("--incF")}"></i>Ingresos</span><span><i style="background:${css("--expF")}"></i>Gastos</span></div><div class="fig"><svg id="c_ig" role="img" aria-label="Ingresos contra gastos por mes"></svg></div></div></div>
@@ -653,7 +657,7 @@ async function xXls(){if(demo()||!D().tx.length){toast("Aún no tienes movimient
   const wb=XLSX.utils.book_new(),add=(n,rows,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);if(w)ws["!cols"]=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
   add("Movimientos",[TXH,...txRowsX()],[11,13,32,12,8,10,14,16,16,24,16,24]);
   add("Cuentas",[["Cuenta","Institución","Tipo","Moneda","Saldo inicial","Saldo actual","Archivada"],...D().acc.map(a=>[a.name,a.inst||"",KINDS[a.kind],a.currency,(a.initial||0)/100,balance(a)/100,a.arch?"Sí":""])],[20,16,10,8,14,14,10]);
-  const ms=[...new Set(realTx().map(t=>t.date.slice(0,7)))].sort();add("Resumen mensual",[["Mes","Ingresos","Gastos","Ahorro","Tasa de ahorro %","Patrimonio neto al cierre"],...ms.map(k=>{const f=flows(range({mode:"m",k}));return[k,f.i/100,f.g/100,f.net/100,f.rate??"",position(k>=THISM?TODAY:monEnd(k)).net/100]})],[10,14,14,14,16,22]);
+  const ms=[...new Set(realTx().map(t=>t.date.slice(0,7)))].sort();add("Resumen mensual",[["Mes","Ingresos","Gastos","Ahorro","Te sobró","Tasa de ahorro %","Patrimonio neto al cierre"],...ms.map(k=>{const f=flows(range({mode:"m",k}));return[k,f.i/100,f.g/100,f.s/100,f.net/100,f.rate??"",position(k>=THISM?TODAY:monEnd(k)).net/100]})],[10,14,14,14,14,16,22]);
   add("Presupuestos",[["Categoría","Límite mensual","Gastado este mes","Disponible"],...Object.entries(D().bud).filter(([,b])=>b).map(([id,b])=>{const s=spentOn(id,range({mode:"m",k:THISM}));return[catLabel(id),b/100,s/100,(b-s)/100]})],[28,14,16,14]);
   add("Metas",[["Meta","Objetivo","Ahorrado","Falta","Fecha límite","Aportación sugerida","Frecuencia"],...D().goals.map(g=>{const i=goalInfo(g);return[g.name,g.target/100,i.saved/100,i.left/100,g.deadline,i.sug/100,GF[i.fq][0]]})],[24,12,12,12,12,24]);
   add("MSI",[["Compra","Tarjeta","Mensualidad #","Fecha","Importe","Estado"],...D().msi.flatMap(m=>msiPlan(m).map(x=>[m.desc,accName(m.card),`${x.k} de ${m.n}`,x.d,x.a/100,x.st]))],[22,16,12,11,12,10]);
@@ -663,7 +667,7 @@ async function xPdf(){toast("Preparando reporte…");try{await loadPDF()}catch(e
   doc.setFillColor(0,34,68);doc.rect(0,0,W,86,"F");doc.setTextColor(232,239,248);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text("Reporte financiero personal",40,44);doc.setFont("helvetica","normal");doc.setFontSize(11);doc.text(`${r.label} · generado el ${dShort(TODAY)} ${TODAY.slice(0,4)}${demo()?" · datos de ejemplo":""}`,40,66);
   doc.setTextColor(16,28,45);const opt={theme:"grid",headStyles:{fillColor:[222,231,237],textColor:[0,34,68],fontStyle:"bold"},styles:{fontSize:9,cellPadding:5},margin:{left:40,right:40}};let y=110;
   const T=(title,head,body,colR)=>{doc.setFont("helvetica","bold");doc.setFontSize(13);if(y>680){doc.addPage();y=50}doc.text(title,40,y);doc.autoTable({...opt,startY:y+8,head:[head],body,columnStyles:Object.fromEntries((colR||[]).map(i=>[i,{halign:"right"}]))});y=doc.lastAutoTable.finalY+28};
-  T("Resumen",["Indicador","Valor"],[["Patrimonio neto",f0(pos.net)],["Balance total de cuentas",f0(pos.assets)],["Deudas pendientes",f0(pos.debt)],["Dinero disponible (30 días)",f0(pos.liquid-commitments(30))],["Ingresos del periodo",fm(f.i)],["Gastos del periodo",fm(f.g)],["Tasa de ahorro",f.rate==null?"—":f.rate+"%"]],[1]);
+  T("Resumen",["Indicador","Valor"],[["Patrimonio neto",f0(pos.net)],["Balance total de cuentas",f0(pos.assets)],["Deudas pendientes",f0(pos.debt)],["Dinero disponible (30 días)",f0(pos.spend-commitments(30))],["En cuentas de ahorro e inversión",f0(pos.saved)],["Ingresos del periodo",fm(f.i)],["Gastos del periodo",fm(f.g)],["Ahorro del periodo",fm(f.s)],["Te sobró",fm(f.net)],["Tasa de ahorro",f.rate==null?"—":f.rate+"%"]],[1]);
   T("Cuentas",["Cuenta","Tipo","Saldo"],D().acc.filter(a=>!a.arch).map(a=>[a.name,KINDS[a.kind],fm(balance(a),a.currency)]),[2]);
   const sp=spendBy(r,true),tot=f.g;T("Gastos por categoría",["Categoría","Monto","%"],Object.entries(sp).sort((a,b)=>b[1]-a[1]).map(([id,v])=>[catLabel(id),fm(v),pct(v,tot)+"%"]),[1,2]);
   const B=D().bud,mk=per.mode==="m"?per.k:THISM,mr=range({mode:"m",k:mk});const bb=Object.entries(B).filter(([,b])=>b).map(([id,b])=>{const s=spentOn(id,mr);return[catLabel(id),fm(b),fm(s),fm(b-s),pct(s,b)+"%"]});if(bb.length)T(`Presupuesto contra real (${mName(mk)})`,["Categoría","Límite","Gastado","Disponible","Uso"],bb,[1,2,3,4]);
