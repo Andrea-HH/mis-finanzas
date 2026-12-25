@@ -117,7 +117,7 @@ function balance(acc,upto,hist){let b=hist&&upto&&acc.created&&upto<acc.created?
 const toMXN=(c,cur)=>Math.round(c*rateOf(cur));
 const noAct=a=>a.kind!=="credito"&&(a.noAct??a.name.trim().toUpperCase()==="BBVA");
 function position(upto,hist){let off=0;let assets=0,liquid=0,debt=0,inv=0,spend=0,saved=0,cash=0;for(const a of D().acc){if(a.arch&&!upto)continue;const b=toMXN(balance(a,upto,hist),a.currency);
-  if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{if(noAct(a))off+=b;else assets+=b;if(a.kind==="efectivo")cash+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b;if(SAVK.includes(a.kind))saved+=b;else spend+=b}}
+  if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{if(noAct(a))off+=b;else assets+=b;if(a.kind==="efectivo")cash+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b;if(SAVK.includes(a.kind))saved+=b;else if(!noAct(a)||a.kind==="efectivo")spend+=b}}
   let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}debt+=owe;return{assets,liquid,debt,inv,lent,owe,spend,saved,cash,off,net:assets-debt}}
 const loanPaid=(l,upto)=>(l.pays||[]).filter(p=>!upto||p.d<=upto).reduce((s,p)=>s+(+p.a||0),0);
 const loanLeft=(l,upto)=>Math.max(0,(+l.amount||0)-loanPaid(l,upto));
@@ -551,7 +551,7 @@ function accForm(a={}){const k=a.kind||"debito";openM(mHead(a.id?"Editar cuenta"
   <div class="r2"><label><span data-ini>${k==="credito"?"Deuda al empezar":"Saldo inicial"}</span><input name="initial" type="number" inputmode="decimal" step="0.01" value="${a.initial!=null?money(k==="credito"?-a.initial:a.initial):""}" placeholder="0.00"></label><label>Fecha de alta<input name="created" type="date" value="${a.created||TODAY}"></label></div>
   <div data-cc ${k==="credito"?"":"hidden"} style="display:grid;gap:12px"><div class="r2"><label>Límite de crédito<input name="limit" type="number" inputmode="decimal" step="0.01" min="0" value="${money(a.limit)}"></label><label>Pago mínimo (de tu estado de cuenta)<input name="minPay" type="number" inputmode="decimal" step="0.01" min="0" value="${money(a.minPay)}"></label></div>
   <div class="r2"><label>Día de corte<input name="cut" type="number" min="1" max="31" value="${a.cut||""}" placeholder="Ej. 5"></label><label>Día límite de pago<input name="pay" type="number" min="1" max="31" value="${a.pay||""}" placeholder="Ej. 25"></label></div></div>
-  ${k!=="credito"?`<label class="chk"><input type="checkbox" name="noAct"${a.name&&noAct(a)?" checked":""}> No contar en Activos</label>`:""}
+  ${k!=="credito"?`<label class="chk"><input type="checkbox" name="noAct"${a.name&&noAct(a)?" checked":""}> No contar en Activos ni en Disponible</label>`:""}
   ${a.id?`<label class="chk"><input type="checkbox" name="arch"${a.arch?" checked":""}> Archivar (deja de aparecer, pero conserva su historial)</label>`:""}
   <p class="err"></p><div class="r2"><button class="pri" type="submit">Guardar</button><button type="button" data-act="closeM">Cancelar</button></div></form>`)}
 async function accSave(f){const id=f.dataset.id||gid();const kind=val(f,"kind");const ini=toC(val(f,"initial"))||0;const name=val(f,"name");if(!name)return ferr(f,"Escribe un nombre.");
