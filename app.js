@@ -115,9 +115,10 @@ function balance(acc,upto,hist){let b=hist&&upto&&acc.created&&upto<acc.created?
   if(t.account===acc.id){const v=inAcc(t.amount,t.currency,t.rate,acc);b+=t.type==="i"||(t.type==="l"&&t.lsign>0)?v:-v}
   if(t.type==="t"&&t.to===acc.id){b+=t.toAmount!=null?t.toAmount:inAcc(t.amount,t.currency,t.rate,acc)}}return b}
 const toMXN=(c,cur)=>Math.round(c*rateOf(cur));
-function position(upto,hist){let assets=0,liquid=0,debt=0,inv=0,spend=0,saved=0,cash=0;for(const a of D().acc){if(a.arch&&!upto)continue;const b=toMXN(balance(a,upto,hist),a.currency);
-  if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{assets+=b;if(a.kind==="efectivo")cash+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b;if(SAVK.includes(a.kind))saved+=b;else spend+=b}}
-  let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}debt+=owe;return{assets,liquid,debt,inv,lent,owe,spend,saved,cash,net:assets-debt}}
+const noAct=a=>a.kind!=="credito"&&(a.noAct??a.name.trim().toUpperCase()==="BBVA");
+function position(upto,hist){let off=0;let assets=0,liquid=0,debt=0,inv=0,spend=0,saved=0,cash=0;for(const a of D().acc){if(a.arch&&!upto)continue;const b=toMXN(balance(a,upto,hist),a.currency);
+  if(a.kind==="credito"){if(b<0)debt+=-b;else assets+=b}else{if(noAct(a))off+=b;else assets+=b;if(a.kind==="efectivo")cash+=b;if(LIQ.includes(a.kind))liquid+=b;else inv+=b;if(SAVK.includes(a.kind))saved+=b;else spend+=b}}
+  let lent=0,owe=0;for(const l of D().loans||[]){if(upto&&l.date>upto)continue;const left=loanLeft(l,upto);if(l.dir==="out")lent+=left;else owe+=left}debt+=owe;return{assets,liquid,debt,inv,lent,owe,spend,saved,cash,off,net:assets-debt}}
 const loanPaid=(l,upto)=>(l.pays||[]).filter(p=>!upto||p.d<=upto).reduce((s,p)=>s+(+p.a||0),0);
 const loanLeft=(l,upto)=>Math.max(0,(+l.amount||0)-loanPaid(l,upto));
 // periodos
@@ -276,7 +277,7 @@ function vCuentas(){const pos=position(),A=D().acc.filter(a=>!a.arch),arch=D().a
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${ED(`<button class="sm pri" data-act="payCard" data-id="${esc(a.id)}" data-v="${c.noInt||0}">Registrar pago</button> <button class="sm" data-act="newMsi" data-id="${esc(a.id)}">Compra a MSI</button> <button class="sm" data-act="editAcc" data-id="${esc(a.id)}">Editar</button>`)}<button class="sm" data-act="viewAcc" data-id="${esc(a.id)}">Movimientos</button></div></div>`};
   const msi=D().msi;
   return demoBanner()+head("Cuentas y tarjetas","El saldo de cada cuenta se calcula con su saldo inicial y sus movimientos.",`<div class="per"><button data-act="newAcc">+ Nueva cuenta</button><button data-act="newMsi">+ Compra a MSI</button></div>`)+
-  `<div class="grid g3" style="margin-bottom:16px">${tile("Activos",esc(f0(pos.assets)),`Bancos ${esc(f0(pos.liquid-pos.cash))} · efectivo ${esc(f0(pos.cash))} · inversiones ${esc(f0(pos.inv))}`)}${tile("Deudas",`<span class="${pos.debt?"neg":""}">${esc(f0(pos.debt))}</span>`,"Tarjetas de crédito")}${tile("Patrimonio neto",esc(f0(pos.net)),"Activos − deudas","hero")}</div>
+  `<div class="grid g3" style="margin-bottom:16px">${tile("Activos",esc(f0(pos.assets)),`Bancos ${esc(f0(pos.liquid-pos.cash-pos.off))} · efectivo ${esc(f0(pos.cash))} · inversiones ${esc(f0(pos.inv))}`)}${tile("Deudas",`<span class="${pos.debt?"neg":""}">${esc(f0(pos.debt))}</span>`,"Tarjetas de crédito")}${tile("Patrimonio neto",esc(f0(pos.net)),"Activos − deudas","hero")}</div>
   <h2 style="margin:8px 0 12px">Cuentas</h2><div class="grid g3" style="margin-bottom:24px">${reg.map(accCard).join("")||`<p class="empty">Sin cuentas.</p>`}</div>
   <h2 style="margin:8px 0 12px">Tarjetas de crédito</h2><div class="grid g2" style="margin-bottom:24px">${cards.map(cardCard).join("")||`<div class="card">${emp("card","Agrega tu tarjeta","Verás su fecha de corte, cuánto pagar para no generar intereses y tu crédito disponible.",`<button data-act="newAcc" data-k="credito">${ic("plus")} Agregar tarjeta</button>`)}</div>`}</div>
   <h2 style="margin:8px 0 12px">Compras a meses sin intereses</h2>${msi.length?`<div class="grid g2">${msi.map(m=>{const pl=msiPlan(m),paid=pl.filter(x=>x.st==="Pagada").length,venc=pl.filter(x=>x.st==="Vencida").length;
@@ -550,10 +551,12 @@ function accForm(a={}){const k=a.kind||"debito";openM(mHead(a.id?"Editar cuenta"
   <div class="r2"><label><span data-ini>${k==="credito"?"Deuda al empezar":"Saldo inicial"}</span><input name="initial" type="number" inputmode="decimal" step="0.01" value="${a.initial!=null?money(k==="credito"?-a.initial:a.initial):""}" placeholder="0.00"></label><label>Fecha de alta<input name="created" type="date" value="${a.created||TODAY}"></label></div>
   <div data-cc ${k==="credito"?"":"hidden"} style="display:grid;gap:12px"><div class="r2"><label>Límite de crédito<input name="limit" type="number" inputmode="decimal" step="0.01" min="0" value="${money(a.limit)}"></label><label>Pago mínimo (de tu estado de cuenta)<input name="minPay" type="number" inputmode="decimal" step="0.01" min="0" value="${money(a.minPay)}"></label></div>
   <div class="r2"><label>Día de corte<input name="cut" type="number" min="1" max="31" value="${a.cut||""}" placeholder="Ej. 5"></label><label>Día límite de pago<input name="pay" type="number" min="1" max="31" value="${a.pay||""}" placeholder="Ej. 25"></label></div></div>
+  ${k!=="credito"?`<label class="chk"><input type="checkbox" name="noAct"${a.name&&noAct(a)?" checked":""}> No contar en Activos</label>`:""}
   ${a.id?`<label class="chk"><input type="checkbox" name="arch"${a.arch?" checked":""}> Archivar (deja de aparecer, pero conserva su historial)</label>`:""}
   <p class="err"></p><div class="r2"><button class="pri" type="submit">Guardar</button><button type="button" data-act="closeM">Cancelar</button></div></form>`)}
 async function accSave(f){const id=f.dataset.id||gid();const kind=val(f,"kind");const ini=toC(val(f,"initial"))||0;const name=val(f,"name");if(!name)return ferr(f,"Escribe un nombre.");
   const a={id,name,inst:val(f,"inst"),kind,currency:val(f,"currency"),initial:kind==="credito"?-Math.abs(ini):ini,created:val(f,"created")||TODAY,arch:!!val(f,"arch")};
+  if(f.elements.noAct)a.noAct=f.elements.noAct.checked;
   if(kind==="credito"){a.limit=toC(val(f,"limit"))||0;a.minPay=toC(val(f,"minPay"))||0;a.cut=Math.min(31,Math.max(0,+val(f,"cut")||0))||null;a.pay=Math.min(31,Math.max(0,+val(f,"pay")||0))||null}
   closeM();try{await put("acc",a);toast("Cuenta guardada.")}catch(e){fail()}}
 
